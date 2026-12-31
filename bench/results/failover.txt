@@ -1,0 +1,30 @@
+TRIAL 1 0 1798720534674 /home/admin/raft-bench/results/probe_1.csv
+trial 1 killed node0 rc=0 stall_ms=408
+TRIAL 2 1 1798720555259 /home/admin/raft-bench/results/probe_2.csv
+trial 2 killed node1 rc=0 stall_ms=9
+TRIAL 3 2 1798720575711 /home/admin/raft-bench/results/probe_3.csv
+trial 3 killed node2 rc=0 stall_ms=5
+TRIAL 4 0 1798720596203 /home/admin/raft-bench/results/probe_4.csv
+trial 4 killed node0 rc=0 stall_ms=16
+TRIAL 5 1 1798720616704 /home/admin/raft-bench/results/probe_5.csv
+trial 5 killed node1 rc=0 stall_ms=407
+TRIAL 6 2 1798720637165 /home/admin/raft-bench/results/probe_6.csv
+trial 6 killed node2 rc=0 stall_ms=4
+TRIAL 7 0 1798720657632 /home/admin/raft-bench/results/probe_7.csv
+trial 7 killed node0 rc=0 stall_ms=8
+TRIAL 8 1 1798720678139 /home/admin/raft-bench/results/probe_8.csv
+trial 8 killed node1 rc=0 stall_ms=828
+TRIAL 9 2 1798720698680 /home/admin/raft-bench/results/probe_9.csv
+trial 9 killed node2 rc=0 stall_ms=17
+TRIAL 10 0 1798720719205 /home/admin/raft-bench/results/probe_10.csv
+trial 10 killed node0 rc=0 stall_ms=8
+TRIAL 11 1 1798720739699 /home/admin/raft-bench/results/probe_11.csv
+trial 11 killed node1 rc=0 stall_ms=0
+TRIAL 12 2 1798720760192 /home/admin/raft-bench/results/probe_12.csv
+trial 12 killed node2 rc=0 stall_ms=27
+TRIAL 13 0 1798720780760 /home/admin/raft-bench/results/probe_13.csv
+trial 13 killed node0 rc=0 stall_ms=319
+TRIAL 14 1 1798720801228 /home/admin/raft-bench/results/probe_14.csv
+trial 14 killed node1 rc=0 stall_ms=26
+TRIAL 15 2 1798720821729 /home/admin/raft-bench/results/probe_15.csv
+trial 15 killed node2 rc=0 stall_ms=380

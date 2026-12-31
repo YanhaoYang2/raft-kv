@@ -187,25 +187,40 @@ Notes:
 
 **Figure:** sampled CPU flame graph of the Raft leader process — [`docs/perf/raft_leader.svg`](docs/perf/raft_leader.svg). Open the SVG directly in a browser to zoom and search frames.
 
-<!--
-TODO (kept as a comment so it stays hidden on GitHub until filled in):
-
 ### Benchmark setup
-CPU / memory / kernel / compiler / cluster size:
+
+3-node cluster, one process per node, all on one host: 2 vCPU (Intel Xeon Platinum), 1.6 GB RAM, Linux 5.15, Ubuntu 22.04, g++ 11.4, `-O2`, verbose logging off. The client is the project's own `Clerk` over loopback, closed-loop, 200 keys, 10 s run after 3 s warm-up (`bench/bench.cpp`).
 
 ### Benchmark results
 
 | Workload | Concurrency | Throughput (ops/s) | P50 (ms) | P99 (ms) | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 3 nodes - Put | TBD | TBD | TBD | TBD | |
-| 3 nodes - Get | TBD | TBD | TBD | TBD | |
-| 3 nodes - mixed | TBD | TBD | TBD | TBD | |
+| 3 nodes - Put | 1 | 42 | 20.4 | 30.6 | |
+| 3 nodes - Put | 8 | 167 | 50.4 | 72.6 | |
+| 3 nodes - Put | 32 | 166 | 171.9 | 344.4 | throughput flat, latency grows |
+| 3 nodes - Get | 1 | 42 | 20.4 | 30.8 | reads go through the log: same as Put |
+| 3 nodes - Get | 8 | 167 | 50.4 | 72.6 | |
+| 3 nodes - Get | 32 | 166 | 172.4 | 355.3 | |
+| 3 nodes - mixed (90% Get) | 1 | 42 | 20.4 | 30.8 | |
+| 3 nodes - mixed (90% Get) | 8 | 167 | 50.4 | 72.2 | |
+| 3 nodes - mixed (90% Get) | 32 | 166 | 172.0 | 355.6 | |
 
-### Reading the flame graph
-(Hotspots, bottleneck analysis, before/after comparison)
--->
+### Failover: `kill -9` a node mid-stream
 
-Profiling numbers and benchmark data are being collected and will be added here.
+`bench --mode probe` writes one key in a loop and logs every request; a node is killed 4 s in. Client-visible stall = time from the kill to the completion of the first write that finishes after it.
+
+| Killed node | Client-visible stall (ms) | Note |
+| --- | --- | --- |
+| leader (n = 5) | 407 median (319 / 380 / 407 / 408 / 828) | new leader elected, Clerk retries and the write succeeds |
+| follower (n = 10) | 0-27 | no visible disruption |
+
+Raw runs: [`bench/results/`](bench/results/).
+
+### Reading the baseline
+
+- A single client sees ~20 ms P50 for **both** Put and Get. `Raft::Start` only appends the entry and persists it; replication waits for the next heartbeat tick (25 ms), and the applier ticker polls every 10 ms before the entry reaches the KV layer. Get takes the same path, which is why it costs the same as Put.
+- Throughput stops scaling at 8 clients (167 -> 166 ops/s at 32) while P50 goes 50 -> 172 ms: the leader's per-command path (append + persist + one replication round per heartbeat tick) is the serial part. This is the headroom the roadmap bullets target: replicate immediately on `Start`, wake the applier instead of polling, batch / group commit, and read via ReadIndex / Lease Read.
+- Failover is client-visible mainly as one blocked write for ~an election timeout: the Clerk spins through `ErrWrongLeader` until the new leader appears, and duplicate suppression by `(ClientId, RequestId)` keeps the retried write exactly-once.
 
 ---
 
@@ -319,10 +334,11 @@ cd bin && ./callerMain
 
 说明：`raftCoreRun -n <节点数> -f <配置>` 会 `fork` 出对应数量的节点进程并启动 RPC 服务；节点 IP 由本机主机名解析，端口从随机起始端口递增分配并写入 `test.conf`，多机部署时请确认主机名可解析到集群内可达地址。客户端读取 `bin/test.conf` 中的 `node{i}ip` / `node{i}port` 连接集群。RPC 框架示例为 `./provider` / `./consumer`（见 `example/rpcExample/rpc_example.md`），协程示例为 `test_scheduler` / `test_iomanager` / `test_hook` / `test_server`。
 
-### 性能与火焰图
+### 压测与火焰图
 
 - 火焰图：`docs/perf/raft_leader.svg`（Leader 进程采样火焰图，浏览器打开可缩放检索），已内嵌在英文部分。
-- 压测环境、吞吐 / P50 / P99 数据与火焰图解读：整理中，随后补充。
+- 压测环境与结果见英文部分（3 节点单机 3 进程，2 vCPU / 1.6 GB，g++ 11.4 `-O2`）：单客户端 42 ops/s、P50 20 ms；8 客户端 167 ops/s、P50 50 ms；32 客户端吞吐不再增长（166 ops/s）、P50 172 ms。Get 与 Put 同价——读也走日志路径。
+- 故障注入：`kill -9` leader 后客户端可见停顿中位数 407 ms（319–828 ms，n=5）；杀 follower 为 0–27 ms。原始数据在 `bench/results/`。
 
 ### 后续优化方向
 

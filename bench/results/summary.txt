@@ -1,0 +1,31 @@
+== throughput / latency ==
+mode    thr       ops      ops/s    p50ms    p90ms     p99ms    p999ms
+put       1       417         42    20.36    30.41     30.61     30.66
+put       8      1668        167    50.42    51.63     72.64     81.38
+put      32      1683        166   171.89   333.84    344.40    365.25
+get       1       417         42    20.44    30.38     30.81     35.17
+get       8      1670        167    50.44    51.25     72.58     80.98
+get      32      1686        166   172.35   334.44    355.31    366.74
+mixed     1       417         42    20.35    30.38     30.77     31.28
+mixed     8      1671        167    50.42    51.34     72.22     82.25
+mixed    32      1683        166   171.98   333.75    355.61    366.54
+
+== leader-kill failover (probe writes every ~=1 RTT) ==
+trial node  stall_ms prev_rtt_ms  verdict
+    1    0       408       20.28  LEADER
+    2    1         9       20.28  follower
+    3    2         5       20.35  follower
+    4    0        16       20.26  follower
+    5    1       407       20.34  LEADER
+    6    2         4       20.26  follower
+    7    0         8       20.32  follower
+    8    1       828       20.35  LEADER
+    9    2        17       20.28  follower
+   10    0         8       20.35  follower
+   11    1         0       20.36  follower
+   12    2        27       20.25  follower
+   13    0       319       20.39  LEADER
+   14    1        26       20.28  follower
+   15    2       380       20.45  LEADER
+
+leader-kill client stall: median 407 ms (min 319, max 828, n=5)
